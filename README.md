@@ -245,13 +245,3 @@ At a high level:
 - JWT is used for secure authentication.
 
 This structure keeps the code organized and makes it easier to extend the app with new features.
-
-## 14. Suggested Next Improvements
-
-Possible future improvements include:
-
-- adding role-based access control
-- adding password reset flow
-- adding unit and integration tests
-- separating configuration into a dedicated config module
-- adding Swagger/OpenAPI documentation
