@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -10,6 +11,7 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import * as bcrypt from 'bcrypt';
+import { RefreshOtpDto } from './dto/refresh-otp.dto';
 
 @Injectable()
 export class AuthService {
@@ -132,28 +134,31 @@ export class AuthService {
 
   async logout(token: string) {
     if (!token) {
-        throw new BadRequestException('Refresh token is required');
+      throw new BadRequestException('Refresh token is required');
     }
-    const result = await this.prisma.refreshToken.deleteMany({ where: { token } });
+    const result = await this.prisma.refreshToken.deleteMany({
+      where: { token },
+    });
 
     if (result.count === 0) {
-        throw new UnauthorizedException('Invalid refresh token');
+      throw new UnauthorizedException('Invalid refresh token');
     }
     return { message: 'Logged out successfully' };
-
-    }   
+  }
 
   private async generateTokens(userId: number, email: string, role: string) {
     const payload = { sub: userId, email, role };
 
     const accessToken = this.jwt.sign(payload, {
       secret: process.env.JWT_ACCESS_SECRET,
-      expiresIn: process.env.JWT_ACCESS_EXPIRES_IN as JwtSignOptions['expiresIn'],
+      expiresIn: process.env
+        .JWT_ACCESS_EXPIRES_IN as JwtSignOptions['expiresIn'],
     });
 
     const refreshToken = this.jwt.sign(payload, {
       secret: process.env.JWT_REFRESH_SECRET,
-      expiresIn: process.env.JWT_REFRESH_EXPIRES_IN as JwtSignOptions['expiresIn'],
+      expiresIn: process.env
+        .JWT_REFRESH_EXPIRES_IN as JwtSignOptions['expiresIn'],
     });
 
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
@@ -163,5 +168,33 @@ export class AuthService {
     });
 
     return { accessToken, refreshToken };
+  }
+
+  async refreshOtp(dto: RefreshOtpDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+    if (!user) {
+      throw new NotFoundException('Email Not Rigistered.');
+    }
+
+    await this.prisma.emailVerification.deleteMany({
+      where: { userId: user.id },
+    });
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.prisma.emailVerification.create({
+      data: {
+        otp,
+        userId: user.id,
+        expiresAt,
+      },
+    });
+
+    await this.mail.sendOtp(user.email, otp);
+
+    return { message: 'Check You email for thr new OTP' };
   }
 }

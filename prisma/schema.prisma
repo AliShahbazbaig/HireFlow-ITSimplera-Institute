@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -28,6 +23,9 @@ model User {
 
   refreshTokens       RefreshToken[]
   emailVerifications  EmailVerification[]
+
+  jobsPosted          Job[]         @relation("EmployerJobs")
+  applications        Application[] @relation("ApplicantApplications")
 }
 
 model RefreshToken {
@@ -46,4 +44,59 @@ model EmailVerification {
   user      User     @relation(fields: [userId], references: [id])
   expiresAt DateTime
   createdAt DateTime @default(now())
+}
+
+enum JobType{
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+  REMOTE
+}
+
+enum JOBSTATUS{
+  PENDING
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum ApplicationStatus{
+  PENDING
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+model Job {
+  id            Int       @id @default(autoincrement())
+  title         String
+  description   String
+  requriments   String
+  salaryMin     Int?
+  salaryMax     Int?
+  location      String
+  type          JobType
+  status        JOBSTATUS @default(PENDING)
+  createdAt     DateTime  @default(now())
+
+  employerId    Int
+  employer      User      @relation("EmployerJobs", fields: [employerId], references: [id])
+  applications  Application[]
+}
+
+model Application {
+  id              Int       @id @default(autoincrement())
+  jobId           Int
+  job             Job       @relation(fields: [jobId], references: [id])
+
+  applicantId     Int
+  applicant       User      @relation("ApplicantApplications", fields: [applicantId], references: [id])
+
+  resumePath       String
+  coverLetter     String?
+  status          ApplicationStatus @default(PENDING)
+  appliedAt       DateTime  @default(now())
+
+  @@unique([jobId, applicantId])
 }
