@@ -3,12 +3,17 @@ import { CreateJobDto } from './dto/create-job.dto';
 import { UpdateJobDto } from './dto/update-job.dto';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {JobType,JOBSTATUS} from '@prisma/client'
-
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationsGateway } from 'src/notifications/notification.gateway';
+import { NotificationType } from '@prisma/client';
 
 
 @Injectable()
 export class JobsService {
-  constructor(private prisma:PrismaService){}
+  constructor(private prisma:PrismaService,
+    private notificationsService: NotificationsService,
+    private notificationsGateway: NotificationsGateway,
+  ){}
 
   create(employerId:number,dto: CreateJobDto) {
     return this.prisma.job.create({
@@ -121,11 +126,30 @@ export class JobsService {
   }
 
   async UpdateStatus(id:number,status:JOBSTATUS){
-    await this.findOne(id);
+    const job = await this.findOne(id);
 
-    return this.prisma.job.update({
+    const updatedJob = await this.prisma.job.update({
       where:{id},
       data:{status},
     });
+
+    const type =
+      status === 'APPROVED'
+        ? NotificationType.JOB_APPROVED
+        : status === 'REJECTED'
+        ? NotificationType.JOB_REJECT
+        : null;
+
+    if (type) {
+      const notification = await this.notificationsService.create({
+        userId: job.employerId,
+        type,
+        title: type === NotificationType.JOB_APPROVED ? 'Job Approved' : 'Job Rejected',
+        message: `Your job posting "${job.title}" has been ${status.toLowerCase()}`,
+      });
+      this.notificationsGateway.emitToUser(job.employerId, notification);
+    }
+
+    return updatedJob;
   }
 }

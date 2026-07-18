@@ -1,4 +1,4 @@
-import { Controller,Post,Get,Param,Body,UseGuards,UseInterceptors,UploadedFile,ParseIntPipe, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
+import { Controller,Post,Get,Patch,Param,Body,UseGuards,UseInterceptors,UploadedFile,ParseIntPipe, ParseFilePipe, MaxFileSizeValidator, FileTypeValidator } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApplicationsService } from './applications.service';
 import { JwtAuthGuard } from 'src/auth/gard/jwt-auth.gard';
@@ -8,6 +8,7 @@ import { Role } from '@prisma/client';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { ApiBearerAuth,ApiConsumes,ApiBody,ApiOperation } from '@nestjs/swagger';
+import { UpdateApplicationStatusDto } from './dto/update-application.dto';
 
 @Controller()
 export class ApplicationsController {
@@ -50,5 +51,13 @@ export class ApplicationsController {
         return this.applicationsServices.findApplicationForJob(jobid,user.userId);
     }
 
-
+    @Patch('/jobs/:id/applications/:appId/status')
+    @UseGuards(JwtAuthGuard,RolesGuard)
+    @Roles(Role.EMPLOYEE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Update an application status (employer only)' })
+    async updateStatus(@Param('id', ParseIntPipe) jobId: number,@Param('appId', ParseIntPipe) appId: number,@CurrentUser() user: any,@Body() dto: UpdateApplicationStatusDto,
+    ){
+        return this.applicationsServices.updateStatus(jobId, appId, user.userId, dto.status);
+    }
 }

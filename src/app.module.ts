@@ -8,9 +8,10 @@ import { JobsModule } from './jobs/jobs.module';
 import { AdminModule } from './admin/admin.module';
 import { SupabaseModule } from './supabase/supabase.module';
 import { ApplicationsModule } from './applications/applications.module';
+import { NotificationsModule } from './notifications/notifications.module';
 
 @Module({
-  imports: [AuthModule, MailModule, PrismaModule, JobsModule, AdminModule, SupabaseModule, ApplicationsModule],
+  imports: [AuthModule, MailModule, PrismaModule, JobsModule, AdminModule, SupabaseModule, ApplicationsModule,NotificationsModule],
   controllers: [AppController],
   providers: [AppService],
 })

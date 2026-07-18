@@ -1,14 +1,17 @@
 import { Injectable ,NotFoundException,ForbiddenException,ConflictException,BadRequestException} from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { Role } from '@prisma/client';
+import { ApplicationStatus, Role,NotificationType } from '@prisma/client';
 import { SupabaseService } from 'src/supabase/supabase.service';
 import { CreateApplicationDto } from './dto/create-application.dto';
-import { application } from 'express';
+import { NotificationsService } from 'src/notifications/notifications.service';
+import { NotificationsGateway } from 'src/notifications/notification.gateway';
 
 @Injectable()
 export class ApplicationsService {
     constructor(private prisma:PrismaService,
-    private supabaseService:SupabaseService){}
+        private supabaseService:SupabaseService,
+        private notificationsService: NotificationsService,
+        private notificationsGateway: NotificationsGateway,){}
 
     async apply(
         jobId:number,
@@ -38,7 +41,7 @@ export class ApplicationsService {
 
         const resumePath=await this.supabaseService.uploadResume(file.buffer,file.originalname,file.mimetype);
         
-        return this.prisma.application.create({
+        const application=await this.prisma.application.create({
             data:{
                 jobId,
                 applicantId,
@@ -46,6 +49,16 @@ export class ApplicationsService {
                 coverLetter:dto.coverLetter,
             },
         });
+
+        const notification = await this.notificationsService.create({
+            userId: job.employerId,
+            type: NotificationType.APPLICATION_RECEVIED,
+            title: 'New Application Received',
+            message: `You have a new application for "${job.title}"`,
+        });
+        this.notificationsGateway.emitToUser(job.employerId, notification);
+
+        return application
 
     }
 
@@ -72,6 +85,38 @@ export class ApplicationsService {
         )
 
         return withSiginedUrls;
+    }
+
+    async updateStatus(jobId:number,applicationId:number,employerId:number,status:ApplicationStatus){
+        const job=await this.prisma.job.findUnique({where:{id:jobId}})
+        if(!job){
+            throw new NotFoundException(`Job with id ${jobId} not Found`)
+        }
+
+        if(job.employerId!==employerId){
+            throw new ForbiddenException("You dont own this Job.")
+        }
+
+        const application=await this.prisma.application.findUnique({where:{id:applicationId}})
+
+        if(!application||application.jobId!==jobId){
+            throw new NotFoundException(`Application with Id: ${jobId} not found`)
+        }
+
+        const updated=await this.prisma.application.update({
+            where:{id:applicationId},
+            data:{status}
+        })
+
+        const notification=await this.notificationsService.create({
+            userId: application.applicantId,
+            type: NotificationType.APPLICATION_STATUS_CHANGED,
+            title: 'Application Status Updated',
+            message: `Your application for "${job.title}" is now ${status}`,
+        })
+        this.notificationsGateway.emitToUser(application.applicantId,notification)
+
+        return updated
     }
 
 }

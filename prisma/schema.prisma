@@ -26,6 +26,7 @@ model User {
 
   jobsPosted          Job[]         @relation("EmployerJobs")
   applications        Application[] @relation("ApplicantApplications")
+  notification        Notification[]  @relation("UserNotification")
 }
 
 model RefreshToken {
@@ -68,6 +69,13 @@ enum ApplicationStatus{
   CLOSED
 }
 
+enum NotificationType{
+  APPLICATION_RECEVIED
+  APPLICATION_STATUS_CHANGED
+  JOB_APPROVED
+  JOB_REJECT
+}
+
 model Job {
   id            Int       @id @default(autoincrement())
   title         String
@@ -99,4 +107,16 @@ model Application {
   appliedAt       DateTime  @default(now())
 
   @@unique([jobId, applicantId])
+}
+
+model Notification{
+  id              Int     @id @default(autoincrement())
+  userId          Int
+  user            User    @relation("UserNotification",fields:[userId],references:[id])
+
+  type            NotificationType
+  title           String
+  message         String
+  isRead          Boolean   @default(false)
+  createdAt       DateTime  @default(now())
 }

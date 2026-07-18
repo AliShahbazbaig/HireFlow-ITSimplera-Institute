@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder} from '@nestjs/swagger'
+import { RedisIOAdapter } from './redis-io.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -12,6 +13,10 @@ async function bootstrap() {
       transform: true,
       transformOptions: { enableImplicitConversion: true },
   }));
+
+  const redisIoAdapter = new RedisIOAdapter(app);
+  await redisIoAdapter.connectToRedis();
+  app.useWebSocketAdapter(redisIoAdapter);
 
   const config= new DocumentBuilder()
     .setTitle('HireFlow API')
