@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { Verify } from 'crypto';
 import * as nodemailer from "nodemailer"
 
 @Injectable()
@@ -13,13 +12,12 @@ export class MailService {
         },
     });
 
-    async sendOtp(email:string,otp:string){
-        await this.transpoter.sendMail({
-            from:process.env.MAIL_FROM,
-            to:email,
-            subject:"Verify Your Email",
-            html:`<p>Your verification code is: <b>${otp}</b>. It expires in 10 minutes.</p>`,
-
+  async send(to: string, subject: string, html: string) {
+        await this.transporter.sendMail({
+        from: process.env.MAIL_FROM,
+        to,
+        subject,
+        html,
         });
     }
 }

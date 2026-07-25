@@ -7,6 +7,7 @@ import {
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
+import { MailProducer } from 'src/mail/mail.producer';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
@@ -18,7 +19,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
-    private mail: MailService,
+    private mailProducer: MailProducer,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -52,7 +53,7 @@ export class AuthService {
       },
     });
 
-    await this.mail.sendOtp(user.email, otp);
+    await this.mailProducer.enqueueVerifyEmail(user.email, otp);
 
     return { message: 'Registered Successfully,Check You email for OTP' };
   }
@@ -86,6 +87,8 @@ export class AuthService {
     await this.prisma.emailVerification.deleteMany({
       where: { userId: user.id },
     });
+
+    await this.mailProducer.enqueueWelcome(user.email, user.name);
 
     return { message: 'Email verified successfully' };
   }
@@ -193,7 +196,7 @@ export class AuthService {
       },
     });
 
-    await this.mail.sendOtp(user.email, otp);
+    await this.mailProducer.enqueueVerifyEmail(user.email, otp);
 
     return { message: 'Check You email for thr new OTP' };
   }
