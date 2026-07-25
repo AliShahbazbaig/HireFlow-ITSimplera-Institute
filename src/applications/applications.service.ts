@@ -136,6 +136,7 @@ export class ApplicationsService {
 
     const application = await this.prisma.application.findUnique({
       where: { id: applicationId },
+      include: { applicant: { select: { email: true } } },
     });
 
     if (!application || application.jobId !== jobId) {
@@ -154,6 +155,8 @@ export class ApplicationsService {
       message: `Your application for "${job.title}" is now ${status}`,
     });
     this.notificationsGateway.emitToUser(application.applicantId, notification);
+
+   
 
     await this.mailProducer.enqueueApplicationStatus(
       application.applicant.email,

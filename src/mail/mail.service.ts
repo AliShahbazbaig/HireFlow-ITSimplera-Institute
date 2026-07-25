@@ -13,7 +13,7 @@ export class MailService {
     });
 
   async send(to: string, subject: string, html: string) {
-        await this.transporter.sendMail({
+        await this.transpoter.sendMail({
         from: process.env.MAIL_FROM,
         to,
         subject,

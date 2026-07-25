@@ -8,7 +8,7 @@ import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 
 @Module({
   providers: [MailService,MailProducer,MailWorker],
-  exports:[MailService],
+  exports:[MailService,MailProducer],
   imports:[BullModule.registerQueue({
     name:"email-queue",
   }),

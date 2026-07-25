@@ -17,7 +17,7 @@ type EmailJobData = {
 
 @Processor('email-queue')
 export class MailWorker extends WorkerHost {
-  private readonly logger = new Logger(EmailWorker.name);
+  private readonly logger = new Logger(MailWorker.name);
 
   constructor(private mailService: MailService) {
     super();
