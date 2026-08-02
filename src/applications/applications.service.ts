@@ -12,6 +12,7 @@ import { CreateApplicationDto } from './dto/create-application.dto';
 import { NotificationsService } from 'src/notifications/notifications.service';
 import { NotificationsGateway } from 'src/notifications/notification.gateway';
 import { MailProducer } from 'src/mail/mail.producer';
+import { ScreeningProducer } from 'src/screening/screening.producer';
 
 @Injectable()
 export class ApplicationsService {
@@ -21,6 +22,7 @@ export class ApplicationsService {
     private notificationsService: NotificationsService,
     private notificationsGateway: NotificationsGateway,
     private mailProducer: MailProducer,
+    private screeningProducer: ScreeningProducer
   ) {}
 
   async apply(
@@ -167,5 +169,78 @@ export class ApplicationsService {
     );
 
     return updated;
+  }
+
+  async findOne(applicationId: number, employerId: number) {
+    const application = await this.prisma.application.findUnique({
+      where: { id: applicationId },
+      include: {
+        job: true,
+        applicant: { select: { id: true, name: true, email: true } },
+        screening: true,
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException(
+        `Application with id ${applicationId} not found`,
+      );
+    }
+
+    if (application.job.employerId !== employerId) {
+      throw new ForbiddenException('You dont own this Job posting');
+    }
+
+    const resumeUrl = await this.supabaseService.getSignedUrl(
+      application.resumePath,
+    );
+
+    if (!application.screening) {
+      await this.screeningProducer.enqueueScreening(application.id);
+
+      return {
+        ...application,
+        resumeUrl,
+        screening: null,
+        status_screening: 'pending' as const,
+      };
+    }
+
+    return {
+      ...application,
+      resumeUrl,
+      status_screening: 'complete' as const,
+    };
+  }
+
+  async findRankedApplications(jobId: number, employerId: number) {
+    const job = await this.prisma.job.findUnique({ where: { id: jobId } });
+    if (!job) {
+      throw new NotFoundException(`Job with id ${jobId} not found`);
+    }
+
+    if (job.employerId !== employerId) {
+      throw new ForbiddenException('You dont own this Job posting');
+    }
+
+    const applications = await this.prisma.application.findMany({
+      where: { jobId },
+      include: {
+        applicant: { select: { id: true, name: true, email: true } },
+        screening: true,
+      },
+    });
+
+    const sorted = applications.sort((a, b) => {
+      const scoreA = a.screening?.score;
+      const scoreB = b.screening?.score;
+
+      if (scoreA == null && scoreB == null) return 0;
+      if (scoreA == null) return 1;
+      if (scoreB == null) return -1;
+      return scoreB - scoreA;
+    });
+
+    return sorted;
   }
 }

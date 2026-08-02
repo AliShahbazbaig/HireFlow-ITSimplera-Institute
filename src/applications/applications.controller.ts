@@ -60,4 +60,22 @@ export class ApplicationsController {
     ){
         return this.applicationsServices.updateStatus(jobId, appId, user.userId, dto.status);
     }
+
+    @Get('/applications/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(Role.EMPLOYEE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Get a single application with AI screening result (employer only)' })
+    findOne(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+    return this.applicationsServices.findOne(id, user.userId);
+    }
+
+    @Get('/jobs/:id/applications/ranked')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(Role.EMPLOYEE)
+    @ApiBearerAuth()
+    @ApiOperation({ summary: 'Get applications for a job ranked by AI screening score (employer only)' })
+    findRanked(@Param('id', ParseIntPipe) jobId: number, @CurrentUser() user: any) {
+    return this.applicationsServices.findRankedApplications(jobId, user.userId);
+    }
 }

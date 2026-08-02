@@ -106,6 +106,8 @@ model Application {
   status          ApplicationStatus @default(PENDING)
   appliedAt       DateTime  @default(now())
 
+  screening       ApplicationScreening?
+
   @@unique([jobId, applicantId])
 }
 
@@ -119,4 +121,22 @@ model Notification{
   message         String
   isRead          Boolean   @default(false)
   createdAt       DateTime  @default(now())
+}
+
+enum ScreeningRecommendation {
+  STRONG_MATCH
+  POSSIBLE_MATCH
+  NOT_A_MATCH
+}
+
+model ApplicationScreening {
+  id             String                  @id @default(uuid())
+  applicationId  Int                     @unique
+  application    Application             @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  score          Int
+  strengths      String[]
+  concerns       String[]
+  summary        String                  @db.Text
+  recommendation ScreeningRecommendation
+  createdAt      DateTime                @default(now())
 }

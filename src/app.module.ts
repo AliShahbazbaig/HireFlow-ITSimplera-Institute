@@ -9,22 +9,32 @@ import { AdminModule } from './admin/admin.module';
 import { SupabaseModule } from './supabase/supabase.module';
 import { ApplicationsModule } from './applications/applications.module';
 import { NotificationsModule } from './notifications/notifications.module';
-import { BullModule } from "@nestjs/bullmq";
-import { BullBoardModule } from "@bull-board/nestjs"
+import { BullModule } from '@nestjs/bullmq';
+import { BullBoardModule } from '@bull-board/nestjs';
 import { ExpressAdapter } from '@bull-board/express';
+import { ScreeningModule } from './screening/screening.module';
 
 @Module({
-  imports: [AuthModule, MailModule, PrismaModule, JobsModule, AdminModule, SupabaseModule, ApplicationsModule,NotificationsModule,
+  imports: [
+    AuthModule,
+    MailModule,
+    PrismaModule,
+    JobsModule,
+    AdminModule,
+    SupabaseModule,
+    ApplicationsModule,
+    NotificationsModule,
     BullModule.forRoot({
-      connection:{
-        host:'localhost',
-        port:6379,
-      }
+      connection: {
+        host: 'localhost',
+        port: 6379,
+      },
     }),
     BullBoardModule.forRoot({
-      route:'admin/queue',
+      route: 'admin/queue',
       adapter: ExpressAdapter,
     }),
+    ScreeningModule,
   ],
   controllers: [AppController],
   providers: [AppService],
